@@ -29,7 +29,9 @@ fn format_terminal_bench(&results: vector[BenchResult], opts: BenchOpts) -> stri
         if r.kind == "http":
             strbuf_push(&sb, " | Throughput: " + grn + _br_rps_str(r.rps_x10) + rst + " (" + str(r.bytes_total) + " B)")
         strbuf_push(&sb, "\n")
-        strbuf_push(&sb, "  Time (min / avg / p95 / p99 / max): " + grn + bn_fmt_us(r.min_us) + rst + " / " + bold + bn_fmt_us(r.avg_us) + rst + " / " + bn_fmt_us(r.p95_us) + " / " + bn_fmt_us(r.p99_us) + " / " + bn_fmt_us(r.max_us) + "\n")
+        strbuf_push(&sb, "  Time (min / avg ± stddev / p50 / p95 / p99 / max): " + grn + bn_fmt_us(r.min_us) + rst + " / " + bold + bn_fmt_us(r.avg_us) + " ± " + bn_fmt_us(r.stddev_us) + rst + " / " + bn_fmt_us(r.p50_us) + " / " + bn_fmt_us(r.p95_us) + " / " + bn_fmt_us(r.p99_us) + " / " + bn_fmt_us(r.max_us) + "\n")
+        if r.outliers > 0:
+            strbuf_push(&sb, "  Outliers (>2x median): " + ylw + str(r.outliers) + rst + "\n")
         if r.wakeup_us > 0:
             task_us := r.avg_us - r.wakeup_us
             if task_us < 0: task_us = 0
@@ -45,6 +47,24 @@ fn format_terminal_bench(&results: vector[BenchResult], opts: BenchOpts) -> stri
                 strbuf_push(&sb, "  Stdout Parity: " + grn + "MATCH" + rst + "\n")
             else:
                 strbuf_push(&sb, "  Stdout Parity: " + red + "MISMATCH" + rst + "\n")
+        i = i + 1
+    return strbuf_take(&sb)
+
+fn format_csv_bench(&results: vector[BenchResult]) -> string:
+    sb := strbuf_new(512)
+    strbuf_push(&sb, "kind,label,runs,failures,min_ms,avg_ms,stddev_ms,p50_ms,p95_ms,p99_ms,max_ms,wakeup_ms\n")
+    i := 0
+    while i < results.len():
+        r := results[i]
+        strbuf_push(&sb, r.kind + ",\"" + r.label + "\"," + str(r.runs) + "," + str(r.failures) + ",")
+        strbuf_push(&sb, str(r.min_us / 1000) + "." + str((r.min_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.avg_us / 1000) + "." + str((r.avg_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.stddev_us / 1000) + "." + str((r.stddev_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.p50_us / 1000) + "." + str((r.p50_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.p95_us / 1000) + "." + str((r.p95_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.p99_us / 1000) + "." + str((r.p99_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.max_us / 1000) + "." + str((r.max_us % 1000) / 10) + ",")
+        strbuf_push(&sb, str(r.wakeup_us / 1000) + "." + str((r.wakeup_us % 1000) / 10) + "\n")
         i = i + 1
     return strbuf_take(&sb)
 

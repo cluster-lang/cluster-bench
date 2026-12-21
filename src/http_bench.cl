@@ -1,4 +1,5 @@
 import std.net
+import std.strbuf
 import std.sysutil
 import bench_util
 
@@ -37,12 +38,33 @@ fn run_http_benchmark(url: string, opts: BenchOpts) -> BenchResult:
     conn_hdr := "Connection: close\r\n"
     if opts.keep_alive == 1:
         conn_hdr = "Connection: keep-alive\r\n"
-    req := "GET " + tgt.path + " HTTP/1.1\r\nHost: " + tgt.host + "\r\n" + conn_hdr + "\r\n"
+
+    req_sb := strbuf_new(512)
+    strbuf_push(&req_sb, opts.http_method + " " + tgt.path + " HTTP/1.1\r\nHost: " + tgt.host + "\r\n" + conn_hdr)
+    hi := 0
+    while hi < opts.http_headers.len():
+        strbuf_push(&req_sb, opts.http_headers[hi] + "\r\n")
+        hi = hi + 1
+    if len(opts.http_body) > 0:
+        strbuf_push(&req_sb, "Content-Length: " + str(len(opts.http_body)) + "\r\n")
+    strbuf_push(&req_sb, "\r\n")
+    if len(opts.http_body) > 0:
+        strbuf_push(&req_sb, opts.http_body)
+    req := strbuf_take(&req_sb)
+
+    conc := opts.http_conc
+    if conc < 1: conc = 1
+    if conc > 64: conc = 64
+
+    fds := vector[int]()
+    ci := 0
+    while ci < conc:
+        fds.push(-1)
+        ci = ci + 1
 
     samples := vector[int]()
     failures := 0
     total_bytes := 0
-    fd := -1
 
     // Warmup 3 requests
     w := 0
@@ -57,6 +79,8 @@ fn run_http_benchmark(url: string, opts: BenchOpts) -> BenchResult:
     t_wall0 := sys_mono_ns()
     i := 0
     while i < opts.http_reqs:
+        slot := i % conc
+        fd := fds[slot]
         t0 := sys_mono_ns()
         if opts.keep_alive == 0 or fd < 0:
             fd = tcp_connect(tgt.host, tgt.port)
@@ -87,12 +111,16 @@ fn run_http_benchmark(url: string, opts: BenchOpts) -> BenchResult:
                 if opts.keep_alive == 0 and fd >= 0:
                     tcp_close(fd)
                     fd = -1
+        fds[slot] = fd
         dt := (sys_mono_ns() - t0) / 1000
         if dt < 1: dt = 1
         samples.push(dt)
         i = i + 1
 
-    if fd >= 0:
-        tcp_close(fd)
+    ci = 0
+    while ci < conc:
+        if fds[ci] >= 0:
+            tcp_close(fds[ci])
+        ci = ci + 1
     wall_us := (sys_mono_ns() - t_wall0) / 1000
-    return bn_compute_stats("http", url, &samples, failures, 0, wall_us, total_bytes, "")
+    return bn_compute_stats("http", opts.http_method + " " + url, &samples, failures, 0, wall_us, total_bytes, "")

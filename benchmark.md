@@ -1,6 +1,6 @@
 # `cluster-bench` Benchmark & Feature Comparison
 
-Measured on Linux (`x86_64`) comparing `cluster-bench v1.0.0` (`bin/cluster-bench`, **116 KB** native LLVM `-O2` binary, zero dependencies) against Python 3, `hyperfine` (Rust), and `wrk` (C).
+Measured on Linux (`x86_64`) comparing `cluster-bench v2.0.0` (`bin/cluster-bench`, **152 KB** native LLVM `-O2` binary, zero dependencies) against Python 3, `hyperfine` (Rust), and `wrk` (C).
 
 ---
 
@@ -22,10 +22,11 @@ Measured on Linux (`x86_64`) comparing `cluster-bench v1.0.0` (`bin/cluster-benc
 | Feature | `cluster-bench` | `hyperfine` (Rust) | `wrk` (C) | Python Bench Scripts |
 | :--- | :---: | :---: | :---: | :---: |
 | **CLI Command Warmup + N-Run Benchmarking** | ✅ | ✅ | ❌ | ⚠️ |
-| **HTTP Endpoint Benchmarking (`req/s`, Keep-Alive & `--fresh`)** | ✅ | ❌ | ✅ | ⚠️ |
+| **HTTP Endpoint Benchmarking (`-c` Concurrency, `-X`, `-H`, `-d`, Keep-Alive/`--fresh`)** | ✅ | ❌ | ✅ | ⚠️ |
 | **Wake-Up Overhead Isolation (`--wakeup`)** | ✅ | ❌ | ❌ | ⚠️ |
+| **Parameter Sweep (`--param`) & `--prepare`/`--cleanup` Hooks** | ✅ | ✅ | ❌ | ⚠️ |
+| **Stddev (`± σ`), Outlier Detection & `p50`/`p95`/`p99`** | ✅ | ✅ | ✅ | ⚠️ |
 | **Stdout Parity Verification (`--check-parity`)** | ✅ | ❌ | ❌ | ⚠️ |
 | **CI Regression Budget Gate (`--max-avg-ms`)** | ✅ | ❌ | ❌ | ⚠️ |
-| **Latency Percentiles (`min`, `avg`, `p50`, `p95`, `p99`, `max`)** | ✅ | ✅ | ✅ | ⚠️ |
-| **Markdown (`--md`), `--json`, & `--html` Reports** | ✅ | ✅ (no `--html`) | ❌ | ⚠️ |
-| **Single Zero-Dependency Tiny Binary** | ✅ (**116 KB**) | ❌ (~3+ MB) | ❌ (LuaJIT/OpenSSL) | ❌ (Python runtime) |
+| **Markdown (`--md`), `--csv`, `--json`, & `--html` Reports** | ✅ | ✅ (no `--html`) | ❌ | ⚠️ |
+| **Single Zero-Dependency Tiny Binary** | ✅ (**152 KB**) | ❌ (~3+ MB) | ❌ (LuaJIT/OpenSSL) | ❌ (Python runtime) |

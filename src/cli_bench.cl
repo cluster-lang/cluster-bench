@@ -17,19 +17,18 @@ fn _measure_avg_us(cmd: string, runs: int) -> int:
     return sum_us / runs
 
 fn run_cli_benchmark(cmd: string, wakeup_cmd: string, opts: BenchOpts) -> BenchResult:
+    if len(opts.prepare_cmd) > 0:
+        sys_run(opts.prepare_cmd + " >/dev/null 2>&1")
     quiet_cmd := cmd + " >/dev/null 2>&1"
-    // Warmups
     w := 0
     while w < opts.warmups:
         sys_run(quiet_cmd)
         w = w + 1
 
-    // Optional wake-up overhead measurement
     wake_us := 0
     if len(wakeup_cmd) > 0:
         wake_us = _measure_avg_us(wakeup_cmd, 10)
 
-    // Timed iterations
     samples := vector[int]()
     failures := 0
     t_wall0 := sys_mono_ns()
@@ -48,5 +47,8 @@ fn run_cli_benchmark(cmd: string, wakeup_cmd: string, opts: BenchOpts) -> BenchR
     out_sample := ""
     if opts.check_parity == 1:
         out_sample = sys_exec_capture(cmd)
+
+    if len(opts.cleanup_cmd) > 0:
+        sys_run(opts.cleanup_cmd + " >/dev/null 2>&1")
 
     return bn_compute_stats("cli", cmd, &samples, failures, wake_us, wall_us, 0, out_sample)

@@ -33,7 +33,7 @@ assert_contains() {
 
 echo "=== 1. CLI Version & Help ==="
 v_out=$($BIN --version)
-assert_contains "version output" "$v_out" "cluster-bench v1.0.0"
+assert_contains "version output" "$v_out" "cluster-bench v2.0.0"
 $BIN --help >/dev/null
 assert_eq "help exit 0" "$?" "0"
 
@@ -72,6 +72,14 @@ assert_contains "http 0 failures" "$http_out" "Failures: 0"
 echo "=== 4. CI Regression Budget Gate (--max-avg-ms) ==="
 $BIN -q -w 0 -r 2 --max-avg-ms 5 "sleep 0.02" >/dev/null 2>&1
 assert_eq "budget exceeded exit 1" "$?" "1"
+
+echo "=== 5. Parameter Sweep, --prepare/--cleanup, --csv & Concurrent HTTP ==="
+sw_out=$($BIN --color never -w 0 -r 2 --prepare "touch $TMP/prep_ok" --param msg "one,two" --csv "echo {msg}")
+assert_eq "param sweep exit 0" "$?" "0"
+assert_eq "prepare hook ran" "$(test -f "$TMP/prep_ok" && echo yes || echo no)" "yes"
+assert_contains "csv header" "$sw_out" "kind,label,runs,failures,min_ms,avg_ms,stddev_ms"
+assert_contains "param one" "$sw_out" "echo one"
+assert_contains "param two" "$sw_out" "echo two"
 
 echo "========================================"
 echo "PASSED: $pass  FAILED: $fail"
