@@ -1,5 +1,7 @@
 # `cluster-bench` — Universal CLI & HTTP Micro-Benchmark Runner
 
+> **Status:** This project is under active development — new features will be continuously added over time, and it is **ready for testing and real-world use**.
+
 `cluster-bench` v2.0.0 is a **152 KB** zero-dependency native CLI tool written in pure **Cluster** (`cl`) that combines **`hyperfine`** (CLI benchmarking) + **`wrk`** (HTTP benchmarking) in one binary:
 
 - **Statistical Rigor**: Reports `min`, `avg ± stddev`, `p50` (median), `p95`, `p99`, `max`, and outlier counts (`>2×` median) using nanosecond monotonic timing (`sys_mono_ns`).
